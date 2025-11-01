@@ -36,8 +36,8 @@ export const COLORS = {
 export const GRADIENTS = {
     primary: ['#6DD4C0', '#4FB8A6'],
     accent: ['#FFD166', '#FFB84D'],
-    roommate: ['#6DD4C0', '#A8E6D8'],
-    flatmate: ['#FFD166', '#FFE094'],
+    roommate: ['#4FB8A6', '#6DD4C0'],
+    flatmate: ['#4FB8A6', '#6DD4C0'],
     flat: ['#4FB8A6', '#6DD4C0'],
 };
 

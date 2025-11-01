@@ -6,30 +6,33 @@ import {
     Image,
     TouchableOpacity,
     Animated,
-    Dimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { COLORS, SIZES } from '../utils/theme';
-
-const { width, height } = Dimensions.get('window');
+import { COLORS, SIZES, SHADOWS, GRADIENTS } from '../constants/theme';
 
 const MatchScreen = ({ route, navigation }) => {
     const { matchedUser } = route.params;
-    const scaleAnim = useRef(new Animated.Value(0)).current;
+    const scaleAnim = useRef(new Animated.Value(0.8)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(50)).current;
 
     useEffect(() => {
         Animated.parallel([
             Animated.spring(scaleAnim, {
                 toValue: 1,
-                tension: 50,
-                friction: 7,
+                tension: 40,
+                friction: 8,
                 useNativeDriver: true,
             }),
             Animated.timing(fadeAnim, {
                 toValue: 1,
+                duration: 600,
+                useNativeDriver: true,
+            }),
+            Animated.timing(slideAnim, {
+                toValue: 0,
                 duration: 500,
                 useNativeDriver: true,
             }),
@@ -46,84 +49,78 @@ const MatchScreen = ({ route, navigation }) => {
 
     return (
         <LinearGradient
-            colors={['#FF6B9D', '#FF8FB3', '#FFB5D0']}
+            colors={GRADIENTS.flat}
             style={styles.container}
         >
-            {/* Confetti/Stars Effect */}
-            <View style={styles.confetti}>
-                {[...Array(20)].map((_, i) => (
-                    <Text key={i} style={[styles.star, {
-                        left: Math.random() * width,
-                        top: Math.random() * height * 0.3,
-                        fontSize: 20 + Math.random() * 20,
-                    }]}>
-                        ✨
+            <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+                <Animated.View
+                    style={[
+                        styles.content,
+                        {
+                            opacity: fadeAnim,
+                            transform: [
+                                { scale: scaleAnim },
+                                { translateY: slideAnim }
+                            ],
+                        },
+                    ]}
+                >
+                    {/* Success Icon */}
+                    <View style={styles.iconContainer}>
+                        <View style={styles.checkmarkCircle}>
+                            <Text style={styles.checkmark}>✓</Text>
+                        </View>
+                    </View>
+
+                    {/* Title */}
+                    <Text style={styles.title}>Connection Made!</Text>
+                    <Text style={styles.subtitle}>
+                        You and {matchedUser.name} are interested in connecting
                     </Text>
-                ))}
-            </View>
 
-            <Animated.View
-                style={[
-                    styles.content,
-                    {
-                        opacity: fadeAnim,
-                        transform: [{ scale: scaleAnim }],
-                    },
-                ]}
-            >
-                {/* Match Icon */}
-                <Text style={styles.matchEmoji}>💫</Text>
-                <Text style={styles.matchTitle}>It's a Match!</Text>
-                <Text style={styles.matchSubtitle}>
-                    You and {matchedUser.name} both want to connect
-                </Text>
-
-                {/* Profile Images */}
-                <View style={styles.imagesContainer}>
-                    <View style={styles.imageWrapper}>
-                        <Image
-                            source={{ uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400' }}
-                            style={styles.profileImage}
-                        />
-                    </View>
-                    <View style={styles.heartContainer}>
-                        <LinearGradient
-                            colors={[COLORS.accent, COLORS.accentLight]}
-                            style={styles.heart}
-                        >
-                            <Text style={styles.heartIcon}>💛</Text>
-                        </LinearGradient>
-                    </View>
-                    <View style={styles.imageWrapper}>
+                    {/* Profile Card */}
+                    <View style={styles.profileCard}>
                         <Image
                             source={{ uri: matchedUser.image }}
                             style={styles.profileImage}
                         />
+                        <View style={styles.profileInfo}>
+                            <Text style={styles.profileName}>
+                                {matchedUser.name}
+                                {matchedUser.age && `, ${matchedUser.age}`}
+                            </Text>
+                            {matchedUser.subtitle && (
+                                <Text style={styles.profileSubtitle}>{matchedUser.subtitle}</Text>
+                            )}
+                            {matchedUser.distance && (
+                                <Text style={styles.profileDistance}>{matchedUser.distance}</Text>
+                            )}
+                        </View>
                     </View>
-                </View>
 
-                {/* Action Buttons */}
-                <View style={styles.buttonsContainer}>
-                    <TouchableOpacity
-                        style={styles.messageButton}
-                        onPress={handleSendMessage}
-                    >
-                        <LinearGradient
-                            colors={[COLORS.white, COLORS.beige]}
-                            style={styles.messageButtonGradient}
+                    {/* Info Text */}
+                    <Text style={styles.infoText}>
+                        Start a conversation to learn more about each other and discuss living arrangements
+                    </Text>
+
+                    {/* Action Buttons */}
+                    <View style={styles.buttonsContainer}>
+                        <TouchableOpacity
+                            style={styles.messageButton}
+                            onPress={handleSendMessage}
                         >
-                            <Text style={styles.messageButtonText}>Send a Message</Text>
-                        </LinearGradient>
-                    </TouchableOpacity>
+                            <Text style={styles.messageButtonText}>Send Message</Text>
+                        </TouchableOpacity>
 
-                    <TouchableOpacity
-                        style={styles.browseButton}
-                        onPress={handleKeepBrowsing}
-                    >
-                        <Text style={styles.browseButtonText}>Keep Browsing</Text>
-                    </TouchableOpacity>
-                </View>
-            </Animated.View>
+                        <TouchableOpacity
+                            style={styles.browseButton}
+                            onPress={handleKeepBrowsing}
+                        >
+                            <Text style={styles.browseButtonText}>Keep Browsing</Text>
+                        </TouchableOpacity>
+                    </View>
+                </Animated.View>
+            </SafeAreaView>
         </LinearGradient>
     );
 };
@@ -131,96 +128,127 @@ const MatchScreen = ({ route, navigation }) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+    },
+    safeArea: {
+        flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    confetti: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-    },
-    star: {
-        position: 'absolute',
     },
     content: {
         alignItems: 'center',
-        paddingHorizontal: 40,
-    },
-    matchEmoji: {
-        fontSize: 80,
-        marginBottom: 16,
-    },
-    matchTitle: {
-        fontSize: SIZES.h1,
-        fontWeight: 'bold',
-        color: COLORS.white,
-        marginBottom: 8,
-    },
-    matchSubtitle: {
-        fontSize: SIZES.body,
-        color: COLORS.white,
-        textAlign: 'center',
-        marginBottom: 40,
-    },
-    imagesContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 50,
-    },
-    imageWrapper: {
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        borderWidth: 4,
-        borderColor: COLORS.white,
-        overflow: 'hidden',
-    },
-    profileImage: {
+        paddingHorizontal: SIZES.xl,
         width: '100%',
-        height: '100%',
     },
-    heartContainer: {
-        marginHorizontal: -20,
-        zIndex: 10,
+    iconContainer: {
+        marginBottom: SIZES.xl,
     },
-    heart: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
+    checkmarkCircle: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        backgroundColor: 'rgba(255, 255, 255, 0.25)',
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 3,
-        borderColor: COLORS.white,
+        borderColor: 'rgba(255, 255, 255, 0.5)',
     },
-    heartIcon: {
+    checkmark: {
+        fontSize: 50,
+        color: COLORS.white,
+        fontWeight: 'bold',
+    },
+    title: {
         fontSize: 32,
+        fontWeight: '800',
+        color: COLORS.white,
+        marginBottom: SIZES.xs,
+        textAlign: 'center',
+        letterSpacing: -0.5,
+    },
+    subtitle: {
+        fontSize: SIZES.body,
+        color: 'rgba(255, 255, 255, 0.9)',
+        textAlign: 'center',
+        marginBottom: SIZES.xxl,
+        lineHeight: 22,
+        paddingHorizontal: SIZES.md,
+    },
+    profileCard: {
+        backgroundColor: COLORS.white,
+        borderRadius: SIZES.radiusXl,
+        padding: SIZES.lg,
+        width: '100%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: SIZES.lg,
+        ...SHADOWS.large,
+    },
+    profileImage: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        marginRight: SIZES.md,
+        backgroundColor: COLORS.lightGray,
+    },
+    profileInfo: {
+        flex: 1,
+    },
+    profileName: {
+        fontSize: SIZES.h4,
+        fontWeight: '700',
+        color: COLORS.black,
+        marginBottom: SIZES.xs - 2,
+        letterSpacing: -0.3,
+    },
+    profileSubtitle: {
+        fontSize: SIZES.bodySmall,
+        color: COLORS.darkGray,
+        marginBottom: 4,
+        lineHeight: 18,
+    },
+    profileDistance: {
+        fontSize: SIZES.bodySmall,
+        color: COLORS.gray,
+        fontWeight: '500',
+    },
+    infoText: {
+        fontSize: SIZES.bodySmall,
+        color: 'rgba(255, 255, 255, 0.85)',
+        textAlign: 'center',
+        lineHeight: 20,
+        marginBottom: SIZES.xl,
+        paddingHorizontal: SIZES.md,
     },
     buttonsContainer: {
         width: '100%',
     },
     messageButton: {
         width: '100%',
-        borderRadius: 30,
-        overflow: 'hidden',
-        marginBottom: 16,
-    },
-    messageButtonGradient: {
-        paddingVertical: 16,
+        backgroundColor: COLORS.white,
+        borderRadius: SIZES.radiusFull,
+        paddingVertical: SIZES.md + SIZES.xs,
         alignItems: 'center',
+        marginBottom: SIZES.md,
+        ...SHADOWS.medium,
     },
     messageButtonText: {
-        color: COLORS.accent,
+        color: COLORS.primary,
         fontSize: SIZES.h4,
-        fontWeight: 'bold',
+        fontWeight: '700',
+        letterSpacing: 0.3,
     },
     browseButton: {
-        paddingVertical: 16,
+        paddingVertical: SIZES.md + SIZES.xs,
         alignItems: 'center',
+        borderWidth: 2,
+        borderColor: 'rgba(255, 255, 255, 0.4)',
+        borderRadius: SIZES.radiusFull,
     },
     browseButtonText: {
         color: COLORS.white,
         fontSize: SIZES.body,
         fontWeight: '600',
+        letterSpacing: 0.3,
     },
 });
 

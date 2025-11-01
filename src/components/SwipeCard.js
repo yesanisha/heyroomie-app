@@ -6,31 +6,54 @@ import {
     Image,
     ScrollView,
     Dimensions,
+    TouchableOpacity,
 } from 'react-native';
-import { COLORS, SIZES, SHADOWS } from '../constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, SIZES, SHADOWS, GRADIENTS } from '../constants/theme';
 
-const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.9;
-const CARD_HEIGHT = 550;
+const { width, height } = Dimensions.get('window');
+const CARD_WIDTH = width * 0.95;
+// Account for top nav (66px), small padding (16px), action buttons (100px), and bottom tab bar (70px)
+const CARD_HEIGHT = height - 220;
 
 const SwipeCard = ({ data, mode }) => {
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-    const renderBadge = (text, icon) => (
-        <View style={styles.badge}>
-            {icon && <Text style={styles.badgeIcon}>{icon}</Text>}
-            <Text style={styles.badgeText}>{text}</Text>
-        </View>
-    );
+    const handleImageTap = (side) => {
+        if (!data.images || data.images.length <= 1) return;
+
+        if (side === 'right') {
+            setCurrentImageIndex((prev) => (prev + 1) % data.images.length);
+        } else {
+            setCurrentImageIndex((prev) => (prev - 1 + data.images.length) % data.images.length);
+        }
+    };
 
     const renderRoommateCard = () => (
         <>
-            {/* Image Carousel */}
+            {/* Image Section */}
             <View style={styles.imageContainer}>
+                <TouchableOpacity
+                    style={styles.imageTapLeft}
+                    onPress={() => handleImageTap('left')}
+                    activeOpacity={1}
+                />
+                <TouchableOpacity
+                    style={styles.imageTapRight}
+                    onPress={() => handleImageTap('right')}
+                    activeOpacity={1}
+                />
+
                 <Image
                     source={{ uri: data.images?.[currentImageIndex] || data.image || 'https://via.placeholder.com/400' }}
                     style={styles.image}
                     resizeMode="cover"
+                />
+
+                {/* Gradient Overlay */}
+                <LinearGradient
+                    colors={['transparent', 'rgba(0,0,0,0.3)']}
+                    style={styles.imageGradient}
                 />
 
                 {/* Image Indicators */}
@@ -47,28 +70,72 @@ const SwipeCard = ({ data, mode }) => {
                         ))}
                     </View>
                 )}
+
+                {/* Verified Badge */}
+                {data.verified && (
+                    <View style={styles.verifiedBadge}>
+                        <Text style={styles.verifiedText}>VERIFIED</Text>
+                    </View>
+                )}
             </View>
 
-            {/* Profile Info */}
-            <ScrollView style={styles.infoContainer} showsVerticalScrollIndicator={false}>
-                <View style={styles.nameRow}>
-                    <Text style={styles.name}>{data.name}{data.age ? `, ${data.age}` : ''}</Text>
-                    {data.verified && <Text style={styles.verified}>✓</Text>}
+            {/* Scrollable Content */}
+            <ScrollView
+                style={styles.contentContainer}
+                contentContainerStyle={styles.contentInner}
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                overScrollMode="never"
+            >
+                {/* Name & Age */}
+                <View style={styles.headerSection}>
+                    <Text style={styles.name}>{data.name}</Text>
+                    {data.age && <Text style={styles.age}>, {data.age}</Text>}
                 </View>
 
-                <Text style={styles.subtitle}>{data.subtitle}</Text>
+                {/* Subtitle */}
+                {data.subtitle && (
+                    <Text style={styles.subtitle}>{data.subtitle}</Text>
+                )}
 
-                {/* Tags/Badges */}
+                {/* Distance */}
+                {data.distance && (
+                    <Text style={styles.distance}>{data.distance}</Text>
+                )}
+
+                {/* Tags - Horizontal Scrollable */}
                 {data.tags && data.tags.length > 0 && (
-                    <View style={styles.badgesContainer}>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={styles.tagsScrollContainer}
+                        contentContainerStyle={styles.tagsContent}
+                    >
                         {data.tags.map((tag, index) => (
-                            <View key={index}>
-                                {typeof tag === 'string'
-                                    ? renderBadge(tag)
-                                    : renderBadge(tag.text, tag.icon)
-                                }
+                            <View key={index} style={styles.tag}>
+                                <Text style={styles.tagText}>{typeof tag === 'string' ? tag : tag.text}</Text>
                             </View>
                         ))}
+                    </ScrollView>
+                )}
+
+                {/* Lifestyle - Horizontal Scrollable */}
+                {data.lifestyle && Object.keys(data.lifestyle).length > 0 && (
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Lifestyle</Text>
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            style={styles.lifestyleScroll}
+                            contentContainerStyle={styles.lifestyleContent}
+                        >
+                            {Object.entries(data.lifestyle).map(([key, value], index) => (
+                                <View key={index} style={styles.lifestyleCard}>
+                                    <Text style={styles.lifestyleKey}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
+                                    <Text style={styles.lifestyleValue}>{value}</Text>
+                                </View>
+                            ))}
+                        </ScrollView>
                     </View>
                 )}
 
@@ -76,45 +143,41 @@ const SwipeCard = ({ data, mode }) => {
                 {data.about && (
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>About</Text>
-                        <Text style={styles.aboutText}>{data.about}</Text>
+                        <Text style={styles.bodyText}>{data.about}</Text>
                     </View>
                 )}
 
                 {/* Occupation */}
                 {data.occupation && (
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>💼 Occupation</Text>
-                        <Text style={styles.infoText}>{data.occupation}</Text>
+                        <Text style={styles.sectionTitle}>Work</Text>
+                        <Text style={styles.bodyText}>{data.occupation}</Text>
                     </View>
                 )}
 
-                {/* Lifestyle */}
-                {data.lifestyle && (
-                    <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>🌟 Lifestyle</Text>
-                        <View style={styles.lifestyleGrid}>
-                            {Object.entries(data.lifestyle).map(([key, value]) => (
-                                <Text key={key} style={styles.lifestyleItem}>
-                                    {value}
-                                </Text>
-                            ))}
-                        </View>
-                    </View>
-                )}
-
-                {/* Preferences */}
+                {/* Looking For */}
                 {data.preferences && (
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>🏠 Looking For</Text>
-                        {data.preferences.location && <Text style={styles.infoText}>📍 {data.preferences.location}</Text>}
-                        {data.preferences.budget && <Text style={styles.infoText}>💰 Budget: {data.preferences.budget}</Text>}
-                        {data.preferences.moveInDate && <Text style={styles.infoText}>📅 Move-in: {data.preferences.moveInDate}</Text>}
+                        <Text style={styles.sectionTitle}>Looking For</Text>
+                        {data.preferences.location && (
+                            <View style={styles.infoRow}>
+                                <Text style={styles.infoLabel}>Location</Text>
+                                <Text style={styles.infoValue}>{data.preferences.location}</Text>
+                            </View>
+                        )}
+                        {data.preferences.budget && (
+                            <View style={styles.infoRow}>
+                                <Text style={styles.infoLabel}>Budget</Text>
+                                <Text style={styles.infoValue}>{data.preferences.budget}</Text>
+                            </View>
+                        )}
+                        {data.preferences.moveInDate && (
+                            <View style={styles.infoRow}>
+                                <Text style={styles.infoLabel}>Move-in</Text>
+                                <Text style={styles.infoValue}>{data.preferences.moveInDate}</Text>
+                            </View>
+                        )}
                     </View>
-                )}
-
-                {/* Distance */}
-                {data.distance && (
-                    <Text style={styles.distanceText}>📍 {data.distance}</Text>
                 )}
             </ScrollView>
         </>
@@ -122,20 +185,30 @@ const SwipeCard = ({ data, mode }) => {
 
     const renderFlatCard = () => (
         <>
-            {/* Image Carousel */}
+            {/* Image Section */}
             <View style={styles.imageContainer}>
+                <TouchableOpacity
+                    style={styles.imageTapLeft}
+                    onPress={() => handleImageTap('left')}
+                    activeOpacity={1}
+                />
+                <TouchableOpacity
+                    style={styles.imageTapRight}
+                    onPress={() => handleImageTap('right')}
+                    activeOpacity={1}
+                />
+
                 <Image
                     source={{ uri: data.images?.[currentImageIndex] || data.image || 'https://via.placeholder.com/400' }}
                     style={styles.image}
                     resizeMode="cover"
                 />
 
-                {/* Price Tag */}
-                {data.rent && (
-                    <View style={styles.priceTag}>
-                        <Text style={styles.priceText}>₹{data.rent}/mo</Text>
-                    </View>
-                )}
+                {/* Gradient Overlay */}
+                <LinearGradient
+                    colors={['transparent', 'rgba(0,0,0,0.3)']}
+                    style={styles.imageGradient}
+                />
 
                 {/* Image Indicators */}
                 {data.images && data.images.length > 1 && (
@@ -151,41 +224,70 @@ const SwipeCard = ({ data, mode }) => {
                         ))}
                     </View>
                 )}
+
+                {/* Price Tag */}
+                {data.rent && (
+                    <View style={styles.priceTag}>
+                        <Text style={styles.priceAmount}>₹{data.rent}</Text>
+                        <Text style={styles.priceLabel}>/month</Text>
+                    </View>
+                )}
             </View>
 
-            {/* Flat Info */}
-            <ScrollView style={styles.infoContainer} showsVerticalScrollIndicator={false}>
+            {/* Scrollable Content */}
+            <ScrollView
+                style={styles.contentContainer}
+                contentContainerStyle={styles.contentInner}
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                overScrollMode="never"
+            >
+                {/* Title */}
                 <Text style={styles.flatTitle}>{data.title || data.name}</Text>
-                <Text style={styles.subtitle}>📍 {data.location}</Text>
 
-                {/* Flat Details */}
+                {/* Location */}
+                {data.location && (
+                    <Text style={styles.distance}>{data.location}</Text>
+                )}
+
+                {/* Quick Stats */}
                 {(data.bedrooms || data.area) && (
-                    <View style={styles.flatDetails}>
+                    <View style={styles.statsContainer}>
                         {data.bedrooms && (
-                            <View style={styles.flatDetailItem}>
-                                <Text style={styles.flatDetailLabel}>🛏️ {data.bedrooms} BHK</Text>
+                            <View style={styles.statItem}>
+                                <Text style={styles.statValue}>{data.bedrooms}</Text>
+                                <Text style={styles.statLabel}>Bedrooms</Text>
                             </View>
                         )}
                         {data.area && (
-                            <View style={styles.flatDetailItem}>
-                                <Text style={styles.flatDetailLabel}>📏 {data.area} sqft</Text>
+                            <View style={styles.statItem}>
+                                <Text style={styles.statValue}>{data.area}</Text>
+                                <Text style={styles.statLabel}>sq ft</Text>
                             </View>
                         )}
-                        <View style={styles.flatDetailItem}>
-                            <Text style={styles.flatDetailLabel}>🚇 Near Metro</Text>
+                        <View style={styles.statItem}>
+                            <Text style={styles.statValue}>-</Text>
+                            <Text style={styles.statLabel}>Available</Text>
                         </View>
                     </View>
                 )}
 
-                {/* Amenities */}
+                {/* Amenities - Horizontal Scrollable */}
                 {data.amenities && data.amenities.length > 0 && (
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>✨ Amenities</Text>
-                        <View style={styles.amenitiesGrid}>
+                        <Text style={styles.sectionTitle}>Amenities</Text>
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            style={styles.amenitiesScroll}
+                            contentContainerStyle={styles.amenitiesContent}
+                        >
                             {data.amenities.map((amenity, index) => (
-                                <View key={index}>{renderBadge(amenity)}</View>
+                                <View key={index} style={styles.amenityChip}>
+                                    <Text style={styles.amenityText}>{amenity}</Text>
+                                </View>
                             ))}
-                        </View>
+                        </ScrollView>
                     </View>
                 )}
 
@@ -193,7 +295,7 @@ const SwipeCard = ({ data, mode }) => {
                 {(data.description || data.about) && (
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>About this place</Text>
-                        <Text style={styles.aboutText}>{data.description || data.about}</Text>
+                        <Text style={styles.bodyText}>{data.description || data.about}</Text>
                     </View>
                 )}
 
@@ -201,17 +303,22 @@ const SwipeCard = ({ data, mode }) => {
                 {data.postedBy && (
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>Posted by</Text>
-                        <View style={styles.posterInfo}>
+                        <View style={styles.posterContainer}>
                             <Image
                                 source={{ uri: data.postedBy.image || 'https://via.placeholder.com/50' }}
                                 style={styles.posterImage}
                             />
-                            <View>
+                            <View style={styles.posterInfo}>
                                 <Text style={styles.posterName}>{data.postedBy.name}</Text>
                                 <Text style={styles.posterRole}>{data.postedBy.role}</Text>
                             </View>
                         </View>
                     </View>
+                )}
+
+                {/* Distance */}
+                {data.distance && (
+                    <Text style={styles.distanceFooter}>{data.distance}</Text>
                 )}
             </ScrollView>
         </>
@@ -237,172 +344,296 @@ const styles = StyleSheet.create({
         width: '100%',
         height: 300,
         position: 'relative',
+        backgroundColor: COLORS.lightGray,
     },
     image: {
         width: '100%',
         height: '100%',
     },
-    imageIndicators: {
+    imageTapLeft: {
         position: 'absolute',
-        top: SIZES.md,
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: '40%',
+        zIndex: 2,
+    },
+    imageTapRight: {
+        position: 'absolute',
+        right: 0,
+        top: 0,
+        bottom: 0,
+        width: '60%',
+        zIndex: 2,
+    },
+    imageGradient: {
+        position: 'absolute',
+        bottom: 0,
         left: 0,
         right: 0,
+        height: 100,
+    },
+    imageIndicators: {
+        position: 'absolute',
+        top: SIZES.sm,
+        left: SIZES.md,
+        right: SIZES.md,
         flexDirection: 'row',
-        justifyContent: 'center',
-        gap: 6,
+        gap: 4,
+        zIndex: 1,
     },
     indicator: {
-        width: 30,
+        flex: 1,
         height: 3,
-        backgroundColor: 'rgba(255, 255, 255, 0.5)',
+        backgroundColor: 'rgba(255, 255, 255, 0.4)',
         borderRadius: 2,
     },
     indicatorActive: {
         backgroundColor: COLORS.white,
     },
+    verifiedBadge: {
+        position: 'absolute',
+        top: SIZES.md,
+        right: SIZES.md,
+        backgroundColor: COLORS.primary,
+        paddingHorizontal: SIZES.sm + 2,
+        paddingVertical: SIZES.xs,
+        borderRadius: SIZES.radiusFull,
+        zIndex: 3,
+    },
+    verifiedText: {
+        color: COLORS.white,
+        fontSize: 10,
+        fontWeight: '700',
+        letterSpacing: 0.5,
+    },
     priceTag: {
         position: 'absolute',
         bottom: SIZES.md,
         right: SIZES.md,
-        backgroundColor: COLORS.primary,
+        backgroundColor: COLORS.white,
         paddingHorizontal: SIZES.md,
         paddingVertical: SIZES.sm,
         borderRadius: SIZES.radiusMd,
-    },
-    priceText: {
-        color: COLORS.white,
-        fontSize: SIZES.h4,
-        fontWeight: 'bold',
-    },
-    infoContainer: {
-        flex: 1,
-        padding: SIZES.md,
-    },
-    nameRow: {
         flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: SIZES.xs,
+        alignItems: 'baseline',
+        zIndex: 3,
+        ...SHADOWS.medium,
+    },
+    priceAmount: {
+        fontSize: SIZES.h3,
+        fontWeight: '800',
+        color: COLORS.black,
+        marginRight: 2,
+    },
+    priceLabel: {
+        fontSize: SIZES.caption,
+        fontWeight: '600',
+        color: COLORS.gray,
+    },
+    contentContainer: {
+        flex: 1,
+    },
+    contentInner: {
+        paddingHorizontal: SIZES.lg,
+        paddingTop: SIZES.md,
+        paddingBottom: SIZES.xl,
+    },
+    headerSection: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        marginBottom: SIZES.xs - 2,
     },
     name: {
-        fontSize: SIZES.h3,
-        fontWeight: 'bold',
+        fontSize: 28,
+        fontWeight: '700',
         color: COLORS.black,
-        marginRight: SIZES.sm,
+        letterSpacing: -0.5,
     },
-    verified: {
-        fontSize: 20,
-        color: COLORS.primary,
+    age: {
+        fontSize: 28,
+        fontWeight: '400',
+        color: COLORS.darkGray,
+        letterSpacing: -0.5,
     },
     flatTitle: {
-        fontSize: SIZES.h3,
-        fontWeight: 'bold',
+        fontSize: 26,
+        fontWeight: '700',
         color: COLORS.black,
         marginBottom: SIZES.xs,
+        letterSpacing: -0.5,
     },
     subtitle: {
-        fontSize: SIZES.body,
-        color: COLORS.gray,
-        marginBottom: SIZES.md,
-    },
-    badgesContainer: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: SIZES.sm,
-        marginBottom: SIZES.md,
-    },
-    badge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: COLORS.beige,
-        paddingHorizontal: SIZES.sm + 2,
-        paddingVertical: SIZES.xs + 2,
-        borderRadius: SIZES.radiusFull,
-    },
-    badgeIcon: {
-        marginRight: 4,
-        fontSize: 14,
-    },
-    badgeText: {
-        fontSize: SIZES.caption,
-        color: COLORS.darkGray,
-        fontWeight: '600',
-    },
-    section: {
-        marginBottom: SIZES.md,
-    },
-    sectionTitle: {
-        fontSize: SIZES.body,
-        fontWeight: 'bold',
-        color: COLORS.black,
-        marginBottom: SIZES.xs,
-    },
-    aboutText: {
-        fontSize: SIZES.bodySmall,
-        color: COLORS.darkGray,
-        lineHeight: 20,
-    },
-    infoText: {
         fontSize: SIZES.bodySmall,
         color: COLORS.darkGray,
         marginBottom: SIZES.xs - 2,
+        lineHeight: 20,
     },
-    distanceText: {
+    distance: {
+        fontSize: SIZES.bodySmall,
+        color: COLORS.gray,
+        marginBottom: SIZES.md,
+        fontWeight: '500',
+    },
+    distanceFooter: {
         fontSize: SIZES.bodySmall,
         color: COLORS.gray,
         marginTop: SIZES.sm,
+        marginBottom: SIZES.md,
+        fontWeight: '500',
     },
-    lifestyleGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: SIZES.sm,
+    tagsScrollContainer: {
+        marginBottom: SIZES.md,
     },
-    lifestyleItem: {
+    tagsContent: {
+        paddingRight: SIZES.lg,
+        gap: SIZES.xs,
+    },
+    tag: {
+        backgroundColor: COLORS.background,
+        paddingHorizontal: SIZES.md,
+        paddingVertical: SIZES.xs + 2,
+        borderRadius: SIZES.radiusFull,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    tagText: {
+        fontSize: SIZES.bodySmall - 1,
+        color: COLORS.darkGray,
+        fontWeight: '600',
+        letterSpacing: 0.2,
+    },
+    section: {
+        marginBottom: SIZES.lg,
+    },
+    sectionTitle: {
+        fontSize: SIZES.body,
+        fontWeight: '700',
+        color: COLORS.black,
+        marginBottom: SIZES.sm,
+        letterSpacing: -0.2,
+    },
+    bodyText: {
         fontSize: SIZES.bodySmall,
         color: COLORS.darkGray,
-        backgroundColor: COLORS.background,
-        paddingHorizontal: SIZES.sm,
-        paddingVertical: SIZES.xs,
-        borderRadius: SIZES.radiusSm,
+        lineHeight: 22,
+        letterSpacing: 0.1,
     },
-    flatDetails: {
+    lifestyleScroll: {
+        marginBottom: -SIZES.xs,
+    },
+    lifestyleContent: {
+        paddingRight: SIZES.lg,
+        gap: SIZES.sm,
+    },
+    lifestyleCard: {
+        backgroundColor: COLORS.beige,
+        paddingHorizontal: SIZES.md,
+        paddingVertical: SIZES.sm + 2,
+        borderRadius: SIZES.radiusMd,
+        minWidth: 120,
+    },
+    lifestyleKey: {
+        fontSize: SIZES.caption,
+        color: COLORS.gray,
+        fontWeight: '600',
+        marginBottom: 2,
+        textTransform: 'uppercase',
+        letterSpacing: 0.5,
+    },
+    lifestyleValue: {
+        fontSize: SIZES.bodySmall,
+        color: COLORS.black,
+        fontWeight: '600',
+    },
+    infoRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: SIZES.xs + 2,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.background,
+    },
+    infoLabel: {
+        fontSize: SIZES.bodySmall,
+        color: COLORS.gray,
+        fontWeight: '600',
+    },
+    infoValue: {
+        fontSize: SIZES.bodySmall,
+        color: COLORS.black,
+        fontWeight: '600',
+    },
+    statsContainer: {
         flexDirection: 'row',
         justifyContent: 'space-around',
         backgroundColor: COLORS.background,
-        padding: SIZES.md,
+        paddingVertical: SIZES.md,
         borderRadius: SIZES.radiusMd,
         marginBottom: SIZES.md,
     },
-    flatDetailItem: {
+    statItem: {
         alignItems: 'center',
     },
-    flatDetailLabel: {
-        fontSize: SIZES.bodySmall,
-        fontWeight: '600',
+    statValue: {
+        fontSize: SIZES.h3,
+        fontWeight: '700',
         color: COLORS.black,
+        marginBottom: 2,
     },
-    amenitiesGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: SIZES.sm,
+    statLabel: {
+        fontSize: SIZES.caption,
+        color: COLORS.gray,
+        fontWeight: '600',
+        textTransform: 'uppercase',
+        letterSpacing: 0.5,
     },
-    posterInfo: {
+    amenitiesScroll: {
+        marginBottom: -SIZES.xs,
+    },
+    amenitiesContent: {
+        paddingRight: SIZES.lg,
+        gap: SIZES.xs,
+    },
+    amenityChip: {
+        backgroundColor: COLORS.background,
+        paddingHorizontal: SIZES.md,
+        paddingVertical: SIZES.xs + 2,
+        borderRadius: SIZES.radiusFull,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    amenityText: {
+        fontSize: SIZES.bodySmall - 1,
+        color: COLORS.darkGray,
+        fontWeight: '600',
+    },
+    posterContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: SIZES.sm,
+        backgroundColor: COLORS.background,
+        padding: SIZES.sm + 2,
+        borderRadius: SIZES.radiusMd,
     },
     posterImage: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        marginRight: SIZES.sm,
+    },
+    posterInfo: {
+        flex: 1,
     },
     posterName: {
         fontSize: SIZES.body,
-        fontWeight: '600',
+        fontWeight: '700',
         color: COLORS.black,
+        marginBottom: 2,
     },
     posterRole: {
         fontSize: SIZES.bodySmall,
         color: COLORS.gray,
+        fontWeight: '500',
     },
 });
 

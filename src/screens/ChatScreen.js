@@ -16,13 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, SIZES, SHADOWS } from '../constants/theme';
 
 const ChatScreen = ({ route, navigation }) => {
-    const { matchData } = route.params || {
-        matchData: {
-            id: 1,
-            name: 'Anisha',
-            image: 'https://via.placeholder.com/50',
-            isOnline: true,
-        },
+    const { user, matchData } = route.params || {};
+
+    // Use user if passed from MatchScreen, otherwise use matchData
+    const chatUser = user || matchData || {
+        id: 1,
+        name: 'Anisha',
+        image: 'https://via.placeholder.com/50',
+        isOnline: true,
     };
 
     const [message, setMessage] = useState('');
@@ -73,7 +74,7 @@ const ChatScreen = ({ route, navigation }) => {
             <View style={[styles.messageContainer, isMe && styles.myMessageContainer]}>
                 {!isMe && (
                     <Image
-                        source={{ uri: matchData.image }}
+                        source={{ uri: chatUser.image }}
                         style={styles.messageAvatar}
                     />
                 )}
@@ -104,12 +105,12 @@ const ChatScreen = ({ route, navigation }) => {
 
                 <View style={styles.headerCenter}>
                     <Image
-                        source={{ uri: matchData.image }}
+                        source={{ uri: chatUser.image }}
                         style={styles.headerAvatar}
                     />
                     <View style={styles.headerInfo}>
-                        <Text style={styles.headerName}>{matchData.name}</Text>
-                        {matchData.isOnline && (
+                        <Text style={styles.headerName}>{chatUser.name}</Text>
+                        {chatUser.isOnline && (
                             <View style={styles.onlineStatus}>
                                 <View style={styles.onlineDot} />
                                 <Text style={styles.onlineText}>Online</Text>

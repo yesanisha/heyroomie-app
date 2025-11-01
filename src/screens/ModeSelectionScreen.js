@@ -1,55 +1,72 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
     View,
     Text,
     StyleSheet,
     TouchableOpacity,
-    Dimensions,
     StatusBar,
     ScrollView,
     Animated,
+    Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS, SIZES, SHADOWS, GRADIENTS } from '../constants/theme.js';
 
-const { width, height } = Dimensions.get('window');
-
 const ModeSelectionScreen = ({ navigation }) => {
     const [selectedMode, setSelectedMode] = useState(null);
-    const [scaleAnim] = useState(new Animated.Value(1));
+    const animatedValues = useRef({
+        roommate: new Animated.Value(0),
+        flatmate: new Animated.Value(0),
+        flat: new Animated.Value(0),
+    }).current;
 
     const modes = [
         {
             id: 'roommate',
             title: 'Find Roommate',
-            emoji: '🧍',
             description: 'Looking for someone to share your flat',
-            gradient: GRADIENTS.roommate,
+            icon: require('../assets/icons/roommate.png'),
+            gradient: GRADIENTS.flat,
         },
         {
             id: 'flatmate',
             title: 'Find Flatmate',
-            emoji: '👯',
             description: 'Need a place and a roommate',
-            gradient: GRADIENTS.flatmate,
+            icon: require('../assets/icons/flatmate.png'),
+            gradient: GRADIENTS.flat,
         },
         {
             id: 'flat',
             title: 'Find Flat',
-            emoji: '🏠',
             description: 'Searching for the perfect place',
+            icon: require('../assets/icons/flat.png'),
             gradient: GRADIENTS.flat,
         },
     ];
 
     const handleSelect = (modeId) => {
         setSelectedMode(modeId);
-        Animated.sequence([
-            Animated.timing(scaleAnim, { toValue: 1.05, duration: 150, useNativeDriver: true }),
-            Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true }),
-        ]).start();
+
+        // Animate the selected card
+        Animated.spring(animatedValues[modeId], {
+            toValue: 1,
+            useNativeDriver: true,
+            friction: 8,
+            tension: 40,
+        }).start();
+
+        // Reset other cards
+        Object.keys(animatedValues).forEach(key => {
+            if (key !== modeId) {
+                Animated.timing(animatedValues[key], {
+                    toValue: 0,
+                    duration: 200,
+                    useNativeDriver: true,
+                }).start();
+            }
+        });
     };
 
     const handleContinue = () => {
@@ -62,7 +79,7 @@ const ModeSelectionScreen = ({ navigation }) => {
 
             {/* Header */}
             <View style={styles.header}>
-                <Text style={styles.logo}>HeyRoomie 🏡</Text>
+                <Text style={styles.logo}>HeyRoomie </Text>
                 <Text style={styles.tagline}>Find your perfect living match</Text>
             </View>
 
@@ -73,36 +90,59 @@ const ModeSelectionScreen = ({ navigation }) => {
             >
                 {modes.map((mode) => {
                     const isSelected = selectedMode === mode.id;
+                    const scale = animatedValues[mode.id].interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [1, 1.02],
+                    });
+
+                    const opacity = animatedValues[mode.id].interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.95, 1],
+                    });
 
                     return (
                         <Animated.View
                             key={mode.id}
                             style={[
                                 styles.animatedCard,
-                                isSelected && { transform: [{ scale: scaleAnim }] },
+                                {
+                                    transform: [{ scale }],
+                                    opacity,
+                                },
                             ]}
                         >
                             <TouchableOpacity
-                                activeOpacity={0.85}
+                                activeOpacity={0.9}
                                 onPress={() => handleSelect(mode.id)}
                                 style={styles.touchable}
                             >
                                 <LinearGradient
-                                    colors={isSelected ? mode.gradient : ['#ffffff', '#f9f9f9']}
+                                    colors={isSelected ? mode.gradient : ['#FFFFFF', '#FAFAFA']}
                                     start={{ x: 0, y: 0 }}
                                     end={{ x: 1, y: 1 }}
                                     style={[
                                         styles.modeCard,
                                         isSelected && styles.modeCardSelected,
-                                        SHADOWS.medium,
                                     ]}
                                 >
+                                    {/* Icon Container */}
+                                    <View style={[
+                                        styles.iconContainer,
+                                        isSelected && styles.iconContainerSelected
+                                    ]}>
+                                        <Image
+                                            source={mode.icon}
+                                            style={styles.modeIcon}
+                                            resizeMode="contain"
+                                        />
+                                    </View>
+
+                                    {/* Card Content */}
                                     <View style={styles.cardContent}>
-                                        <Text style={styles.modeEmoji}>{mode.emoji}</Text>
                                         <Text
                                             style={[
                                                 styles.modeTitle,
-                                                isSelected && { color: COLORS.white },
+                                                isSelected && styles.modeTitleSelected,
                                             ]}
                                         >
                                             {mode.title}
@@ -110,15 +150,16 @@ const ModeSelectionScreen = ({ navigation }) => {
                                         <Text
                                             style={[
                                                 styles.modeDescription,
-                                                isSelected && { color: COLORS.white + 'cc' },
+                                                isSelected && styles.modeDescriptionSelected,
                                             ]}
                                         >
                                             {mode.description}
                                         </Text>
                                     </View>
 
+                                    {/* Selection Indicator */}
                                     {isSelected && (
-                                        <View style={styles.selectedIndicator}>
+                                        <View style={styles.selectedBadge}>
                                             <Text style={styles.checkmark}>✓</Text>
                                         </View>
                                     )}
@@ -161,98 +202,132 @@ const styles = StyleSheet.create({
     },
     header: {
         alignItems: 'center',
-        paddingTop: SIZES.xxxl, // extra space for the logo
-        paddingBottom: SIZES.md,
+        paddingTop: SIZES.xxl,
+        paddingBottom: SIZES.xl,
+        paddingHorizontal: SIZES.lg,
     },
     logo: {
-        fontSize: SIZES.h1,
+        fontSize: 36,
         fontWeight: '800',
         color: COLORS.primary,
         marginBottom: SIZES.xs,
+        letterSpacing: -0.5,
     },
     tagline: {
-        fontSize: SIZES.body,
+        fontSize: SIZES.bodySmall,
         color: COLORS.gray,
-        fontWeight: '500',
+        fontWeight: '400',
+        letterSpacing: 0.3,
     },
     modesContainer: {
-        justifyContent: 'flex-start',
+        flexGrow: 1,
+        justifyContent: 'center',
         paddingHorizontal: SIZES.lg,
-        paddingBottom: SIZES.xxl,
+        paddingVertical: SIZES.md,
     },
     animatedCard: {
-        marginBottom: SIZES.lg,
+        marginBottom: SIZES.md + SIZES.xs,
     },
     touchable: {
-        borderRadius: SIZES.radiusLg,
+        borderRadius: SIZES.radiusXl,
         overflow: 'hidden',
     },
     modeCard: {
-        borderRadius: SIZES.radiusLg,
-        paddingVertical: SIZES.xl,
-        paddingHorizontal: SIZES.lg,
-        borderWidth: 2,
-        borderColor: COLORS.lightGray,
+        borderRadius: SIZES.radiusXl,
+        paddingVertical: SIZES.lg + SIZES.xs, // reduced from xl + sm
+        paddingHorizontal: SIZES.lg + SIZES.xs, // slightly smaller
+        borderWidth: 1.5,
+        borderColor: 'rgba(107, 66, 38, 0.12)',
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 85, // reduced from 100
+        ...SHADOWS.small,
     },
+
     modeCardSelected: {
-        borderColor: COLORS.primary,
+        borderWidth: 0,
+        ...SHADOWS.large,
+    },
+    iconContainer: {
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        backgroundColor: 'rgba(107, 66, 38, 0.08)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: SIZES.md + SIZES.xs,
+    },
+    iconContainerSelected: {
+        backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    },
+    modeIcon: {
+        width: 40,
+        height: 40,
     },
     cardContent: {
-        alignItems: 'center',
-    },
-    modeEmoji: {
-        fontSize: 48,
-        marginBottom: SIZES.md,
+        flex: 1,
+        justifyContent: 'center',
     },
     modeTitle: {
-        fontSize: SIZES.h3,
+        fontSize: SIZES.h4,
         fontWeight: '700',
-        color: COLORS.black,
-        marginBottom: SIZES.xs,
+        color: COLORS.primaryDark,
+        marginBottom: SIZES.xs - 2,
+        letterSpacing: -0.3,
+    },
+    modeTitleSelected: {
+        color: COLORS.white,
     },
     modeDescription: {
-        fontSize: SIZES.bodySmall,
+        fontSize: SIZES.bodySmall - 1,
         color: COLORS.gray,
-        textAlign: 'center',
-        width: width * 0.7,
+        lineHeight: 18,
+        fontWeight: '400',
+        letterSpacing: 0.1,
     },
-    selectedIndicator: {
+    modeDescriptionSelected: {
+        color: 'rgba(255, 255, 255, 0.85)',
+    },
+    selectedBadge: {
         position: 'absolute',
         top: SIZES.md,
         right: SIZES.md,
-        backgroundColor: COLORS.white + '33',
-        width: 32,
-        height: 32,
-        borderRadius: 16,
+        backgroundColor: 'rgba(255, 255, 255, 0.3)',
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 2,
-        borderColor: COLORS.white,
+        borderWidth: 1.5,
+        borderColor: 'rgba(255, 255, 255, 0.9)',
     },
     checkmark: {
         color: COLORS.white,
-        fontSize: 18,
-        fontWeight: 'bold',
+        fontSize: 16,
+        fontWeight: '900',
     },
     footer: {
         paddingHorizontal: SIZES.lg,
         paddingBottom: SIZES.lg,
+        paddingTop: SIZES.sm,
     },
     continueButton: {
         backgroundColor: COLORS.primary,
         borderRadius: SIZES.radiusFull,
-        paddingVertical: SIZES.md + 2,
+        paddingVertical: SIZES.md + SIZES.xs,
         alignItems: 'center',
         marginBottom: SIZES.md,
         ...SHADOWS.medium,
     },
     continueButtonDisabled: {
         backgroundColor: COLORS.lightGray,
+        opacity: 0.6,
     },
     continueButtonText: {
         color: COLORS.white,
-        fontSize: SIZES.h4,
-        fontWeight: 'bold',
+        fontSize: SIZES.h4 - 1,
+        fontWeight: '700',
+        letterSpacing: 0.5,
     },
     loginLink: {
         alignItems: 'center',
@@ -260,11 +335,12 @@ const styles = StyleSheet.create({
     },
     loginText: {
         color: COLORS.gray,
-        fontSize: SIZES.body,
+        fontSize: SIZES.bodySmall,
+        fontWeight: '400',
     },
     loginTextBold: {
         color: COLORS.primary,
-        fontWeight: 'bold',
+        fontWeight: '700',
     },
 });
 
